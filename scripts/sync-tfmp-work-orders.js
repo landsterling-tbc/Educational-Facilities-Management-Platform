@@ -79,6 +79,7 @@
 const fs = require('fs');
 const path = require('path');
 const XLSX = require('xlsx');
+const zlib = require('zlib');
 
 const BASE = (process.env.TFMP_BASE || 'https://tfmp.meem-edgenta.tech').replace(/\/$/, '');
 const LOGIN_URL = BASE + '/api/v1/auth/login';
@@ -305,6 +306,9 @@ function prepareQuarter(cfg, quarterKey, rows, headers) {
   const file = path.join(dir, quarterKey + '.json');
   let prev = null;
   try { prev = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
+  if (!prev) {
+    try { prev = JSON.parse(zlib.gunzipSync(fs.readFileSync(file + '.gz')).toString('utf8')); } catch (e) {}
+  }
   if (prev && prev.count && rows.length < prev.count * 0.9) {
     throw new Error(cfg.sheet + ' [' + quarterKey + ']: عدد الصفوف الجديد (' + rows.length + ') أقل بكثير من السابق (' + prev.count + ') — لن يُستبدل الملف');
   }
@@ -322,12 +326,22 @@ function buildManifest() {
   const manifest = { generated_at: new Date().toISOString(), sheets: {} };
   for (const cfg of SHEETS) {
     const dir = path.join(OUT_DIR, cfg.base);
-    let files = [];
-    try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')); } catch (e) {}
+    let entries = [];
+    try { entries = fs.readdirSync(dir); } catch (e) {}
+    const quarterSet = {};
+    for (const f of entries) {
+      if (f.endsWith('.json.gz')) quarterSet[f.slice(0, -'.json.gz'.length)] = true;
+      else if (f.endsWith('.json')) quarterSet[f.slice(0, -'.json'.length)] = true;
+    }
+    const quarters = Object.keys(quarterSet).sort();
     let total = 0;
-    const quarters = files.map((f) => f.replace(/\.json$/, '')).sort();
-    for (const f of files) {
-      try { total += JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).count || 0; } catch (e) {}
+    for (const q of quarters) {
+      try {
+        const plainPath = path.join(dir, q + '.json');
+        const gzPath = plainPath + '.gz';
+        const raw = fs.existsSync(plainPath) ? fs.readFileSync(plainPath, 'utf8') : zlib.gunzipSync(fs.readFileSync(gzPath)).toString('utf8');
+        total += JSON.parse(raw).count || 0;
+      } catch (e) {}
     }
     manifest.sheets[cfg.base] = { file: cfg.file, quarters, total_count: total, quarterField: cfg.quarterField };
   }
@@ -449,12 +463,27 @@ async function main() {
     }
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  const GITHUB_FILE_SIZE_SAFE_LIMIT = 80 * 1024 * 1024; // 80MB — حد أمان قبل حد GitHub الفعلي (100MB)
   for (const { dir, file, out } of ready) {
     fs.mkdirSync(dir, { recursive: true });
-    const tmp = file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(out));
-    fs.renameSync(tmp, file);
-    console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا في', file);
+    const json = JSON.stringify(out);
+    const plainBytes = Buffer.byteLength(json, 'utf8');
+    const gzFile = file + '.gz';
+    if (plainBytes > GITHUB_FILE_SIZE_SAFE_LIMIT) {
+      const gz = zlib.gzipSync(Buffer.from(json, 'utf8'), { level: 9 });
+      const tmp = gzFile + '.tmp';
+      fs.writeFileSync(tmp, gz);
+      fs.renameSync(tmp, gzFile);
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+      console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا (مضغوط gzip: ' + (plainBytes / 1024 / 1024).toFixed(1) + 'MB → ' + (gz.length / 1024 / 1024).toFixed(1) + 'MB) في', gzFile);
+      if (gz.length > 90 * 1024 * 1024) console.log('⚠ تنبيه: حتى بعد الضغط، ' + gzFile + ' قريب جدًا من حد GitHub (100MB) — ممكن يحتاج تقسيم شهري بدل ربع سنوي قريبًا');
+    } else {
+      const tmp = file + '.tmp';
+      fs.writeFileSync(tmp, json);
+      fs.renameSync(tmp, file);
+      if (fs.existsSync(gzFile)) fs.unlinkSync(gzFile);
+      console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا في', file);
+    }
   }
   if (!ready.length) console.log('لا تغيير في أي شيت — لم يُحفظ شيء');
   // manifest.json يُعاد بناؤه دايمًا (حتى لو مفيش تغيير في البيانات) عشان
