@@ -399,7 +399,7 @@ async function main() {
               );
             }
           }
-          merged[cfg.sheet].rows.push(...t.rows);
+          merged[cfg.sheet].rows = merged[cfg.sheet].rows.concat(t.rows); // ★★★★★ 2026-12-10: push(...array) كان بيطلع "Maximum call stack size exceeded" لما t.rows يكبر (بعد زيادة حجم بيانات FMA_IN)، لأن محدودية عدد argument في V8 للـ spread/apply أصغر من عدد الصفوف دلوقتي. concat() مفيهوش هذا القيد.
         }
         await sleep(300); // مجرد إراحة بسيطة للسيرفر بين طلب وطلب
       }
