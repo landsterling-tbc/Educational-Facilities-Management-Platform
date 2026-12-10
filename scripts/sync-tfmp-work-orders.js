@@ -78,6 +78,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const XLSX = require('xlsx');
 
 const BASE = (process.env.TFMP_BASE || 'https://tfmp.meem-edgenta.tech').replace(/\/$/, '');
@@ -292,6 +293,13 @@ function prepareQuarter(cfg, quarterKey, rows, headers) {
   const file = path.join(dir, quarterKey + '.json');
   let prev = null;
   try { prev = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
+  if (!prev) {
+    // ★★★★★★★ 2026-12-10: لو الربع ده اتضغط gzip في تشغيل سابق (شيت كبير
+    // زي checklist-details بعد FMA_IN)، النسخة العادية (.json) مابقتش
+    // موجودة خالص — لازم نقرأ النسخة المضغوطة (.json.gz) عشان حراسات
+    // "مفيش انخفاض مفاجئ" و"مفيش تغيير فسيب زي ما هو" تفضل شغالة صح
+    try { prev = JSON.parse(zlib.gunzipSync(fs.readFileSync(file + '.gz')).toString('utf8')); } catch (e) {}
+  }
   if (prev && prev.count && rows.length < prev.count * 0.9) {
     throw new Error(cfg.sheet + ' [' + quarterKey + ']: عدد الصفوف الجديد (' + rows.length + ') أقل بكثير من السابق (' + prev.count + ') — لن يُستبدل الملف');
   }
@@ -309,12 +317,26 @@ function buildManifest() {
   const manifest = { generated_at: new Date().toISOString(), sheets: {} };
   for (const cfg of SHEETS) {
     const dir = path.join(OUT_DIR, cfg.base);
-    let files = [];
-    try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')); } catch (e) {}
+    let entries = [];
+    try { entries = fs.readdirSync(dir); } catch (e) {}
+    // ★★★★★★★ 2026-12-10: ربع ممكن يكون موجود كملف عادي (<q>.json) أو
+    // مضغوط (<q>.json.gz) — بنجمعهم في نفس القايمة بدون تكرار (لو حصل
+    // وكان فيه الاتنين من تشغيل انتقالي، العادي بياخد الأولوية بالمحتوى
+    // لكن اسم الربع نفسه بيتسجل مرة واحدة بس في manifest.json زي الأول)
+    const quarterSet = {};
+    for (const f of entries) {
+      if (f.endsWith('.json.gz')) quarterSet[f.slice(0, -'.json.gz'.length)] = true;
+      else if (f.endsWith('.json')) quarterSet[f.slice(0, -'.json'.length)] = true;
+    }
+    const quarters = Object.keys(quarterSet).sort();
     let total = 0;
-    const quarters = files.map((f) => f.replace(/\.json$/, '')).sort();
-    for (const f of files) {
-      try { total += JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).count || 0; } catch (e) {}
+    for (const q of quarters) {
+      try {
+        const plainPath = path.join(dir, q + '.json');
+        const gzPath = plainPath + '.gz';
+        const raw = fs.existsSync(plainPath) ? fs.readFileSync(plainPath, 'utf8') : zlib.gunzipSync(fs.readFileSync(gzPath)).toString('utf8');
+        total += JSON.parse(raw).count || 0;
+      } catch (e) {}
     }
     manifest.sheets[cfg.base] = { file: cfg.file, quarters, total_count: total, quarterField: cfg.quarterField };
   }
@@ -377,12 +399,29 @@ async function main() {
       for (const cfg of DETAIL_SHEETS) tables.push({ cfg, table: readSheet(detailsWb, cfg, { allowEmpty: true }) });
     } else {
       const ranges = monthRanges(COMPLETED_FROM, TODAY);
-      console.log('    تقسيم DETAILS على ' + ranges.length + ' شهر لتجنب 504 Gateway Timeout من السيرفر');
+      // ★★★★★★ 2026-12-10: كانت الشهور الـ 12 بتتسحب واحد ورا التاني (sequential)
+      // فكل تشغيل كان بياخد دقايق. دلوقتي بنسحب كذا شهر في نفس الوقت (حد أقصى
+      // WO_SYNC_CONCURRENCY، افتراضيًا 4) عشان يقل وقت التشغيل بشكل كبير من غير
+      // ما نضغط على سيرفر TFMP بكل الطلبات مرة واحدة (وده سبب الـ 504 الأصلي).
+      // النتيجة بالظبط زي الأول، بس أسرع — ترتيب استلام الردود مش مهم لأننا
+      // بنعالج النتائج بترتيب ثابت (ترتيب الشهور) بعد ما كلهم يخلصوا.
+      const CONCURRENCY = Number(process.env.WO_SYNC_CONCURRENCY || 4);
+      console.log('    تقسيم DETAILS على ' + ranges.length + ' شهر — سحب متوازي (حد أقصى ' + CONCURRENCY + ' في نفس الوقت) لتجنب 504 Gateway Timeout من السيرفر');
+      const fetched = new Array(ranges.length);
+      let nextIdx = 0;
+      async function worker() {
+        while (nextIdx < ranges.length) {
+          const i = nextIdx++;
+          const range = ranges[i];
+          const url = BASE + '/api/v1/admin/work-orders/export.xlsx?completion_from=' + range.from + '&completion_to=' + range.to + '&status=COMPLETED&include_inspection=true&lang=en';
+          const label = 'DETAILS ' + range.from + ' → ' + range.to;
+          fetched[i] = { label, wb: await fetchWorkbook(url, label) };
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ranges.length) }, worker));
+
       const merged = {}; // cfg.sheet -> { headers, rows, headerSourceLabel }
-      for (const range of ranges) {
-        const url = BASE + '/api/v1/admin/work-orders/export.xlsx?completion_from=' + range.from + '&completion_to=' + range.to + '&status=COMPLETED&include_inspection=true&lang=en';
-        const label = 'DETAILS ' + range.from + ' → ' + range.to;
-        const wb = await fetchWorkbook(url, label);
+      for (const { label, wb } of fetched) {
         for (const cfg of DETAIL_SHEETS) {
           const t = readSheet(wb, cfg, { allowEmpty: true });
           if (!merged[cfg.sheet]) merged[cfg.sheet] = { headers: [], rows: [], headerSourceLabel: '' };
@@ -401,7 +440,6 @@ async function main() {
           }
           merged[cfg.sheet].rows = merged[cfg.sheet].rows.concat(t.rows); // ★★★★★ 2026-12-10: push(...array) كان بيطلع "Maximum call stack size exceeded" لما t.rows يكبر (بعد زيادة حجم بيانات FMA_IN)، لأن محدودية عدد argument في V8 للـ spread/apply أصغر من عدد الصفوف دلوقتي. concat() مفيهوش هذا القيد.
         }
-        await sleep(300); // مجرد إراحة بسيطة للسيرفر بين طلب وطلب
       }
       for (const cfg of DETAIL_SHEETS) tables.push({ cfg, table: merged[cfg.sheet] || { headers: [], rows: [] } });
     }
@@ -418,12 +456,36 @@ async function main() {
     }
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  // ★★★★★★★ 2026-12-10 (إصلاح فشل فعلي في GitHub Actions — حصل بالظبط):
+  // GitHub بيرفض أي push فيه ملف أكبر من 100MB ("pre-receive hook declined").
+  // بعد زيادة حجم بيانات FMA_IN، ربع واحد من checklist-details وصل لـ
+  // 172.69MB فوقف الرفع كله (مش بس هذا الشيت — كل التشغيلة فشلت ومفيش حاجة
+  // اتحدثت). الحل: أي ملف أكبر من حد أمان (80MB، هامش تحت الـ 100MB
+  // بتاعة GitHub) بيتضغط gzip قبل الكتابة (بيانات نصية متكررة زي دي بتضغط
+  // عادة 8-15 ضعف)، وبيتحفظ بامتداد .json.gz بدل .json. dashboard.js بيجرب
+  // الملف العادي الأول، ولو مش لاقيه (404) بيجرب .json.gz ويفك ضغطه في
+  // المتصفح — شكل البيانات النهائي في الداشبورد ما اتغيرش خالص.
+  const GITHUB_FILE_SIZE_SAFE_LIMIT = 80 * 1024 * 1024;
   for (const { dir, file, out } of ready) {
     fs.mkdirSync(dir, { recursive: true });
-    const tmp = file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(out));
-    fs.renameSync(tmp, file);
-    console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا في', file);
+    const json = JSON.stringify(out);
+    const plainBytes = Buffer.byteLength(json, 'utf8');
+    const gzFile = file + '.gz';
+    if (plainBytes > GITHUB_FILE_SIZE_SAFE_LIMIT) {
+      const gz = zlib.gzipSync(Buffer.from(json, 'utf8'), { level: 9 });
+      const tmp = gzFile + '.tmp';
+      fs.writeFileSync(tmp, gz);
+      fs.renameSync(tmp, gzFile);
+      if (fs.existsSync(file)) fs.unlinkSync(file); // نسخة عادية قديمة من تشغيل قبل كده — لازم تتشال عشان الداشبورد ميقراش نسخة قديمة غلط
+      console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا (مضغوط gzip: ' + (plainBytes / 1024 / 1024).toFixed(1) + 'MB → ' + (gz.length / 1024 / 1024).toFixed(1) + 'MB) في', gzFile);
+      if (gz.length > 90 * 1024 * 1024) console.log('⚠ تنبيه: حتى بعد الضغط، ' + gzFile + ' قريب جدًا من حد GitHub (100MB) — ممكن يحتاج تقسيم شهري بدل ربع سنوي قريبًا');
+    } else {
+      const tmp = file + '.tmp';
+      fs.writeFileSync(tmp, json);
+      fs.renameSync(tmp, file);
+      if (fs.existsSync(gzFile)) fs.unlinkSync(gzFile); // نسخة مضغوطة قديمة من وقت كان الحجم أكبر — تتشال عشان ميفضلش نسختين لنفس الربع
+      console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا في', file);
+    }
   }
   if (!ready.length) console.log('لا تغيير في أي شيت — لم يُحفظ شيء');
   // manifest.json يُعاد بناؤه دايمًا (حتى لو مفيش تغيير في البيانات) عشان
