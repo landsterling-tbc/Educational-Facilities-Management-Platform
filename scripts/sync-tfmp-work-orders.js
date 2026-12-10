@@ -78,7 +78,6 @@
  */
 const fs = require('fs');
 const path = require('path');
-const zlib = require('zlib');
 const XLSX = require('xlsx');
 
 const BASE = (process.env.TFMP_BASE || 'https://tfmp.meem-edgenta.tech').replace(/\/$/, '');
@@ -141,8 +140,21 @@ async function getBinary(url, attempt = 1, relogins = 0) {
     await login();
     return getBinary(url, attempt, relogins + 1);
   }
-  if ((res.status === 429 || res.status >= 500) && attempt < 3) {
-    await sleep(2000 * attempt);
+  if ((res.status === 429 || res.status >= 500) && attempt < 6) {
+    // ★★★★★★★★ 2026-12-10 (إصلاح فشل فعلي حقيقي): سيرفر TFMP بيرفض فعليًا
+    // (HTTP 429, code: "error.export.details_busy") أي طلب تصدير "فيه تفاصيل
+    // التنفيذ" (include_inspection=true) لو فيه طلب تاني من النوع ده شغال
+    // بالفعل — رسالته الصريحة: "Only one can build at a time" + retry_after_sec.
+    // لو كان الرد JSON فيه retry_after_sec، نستنى بالظبط المدة اللي طلبها
+    // السيرفر (+ هامش ثانية واحدة) بدل ما نخمّن مدة ثابتة.
+    let waitMs = 2000 * attempt;
+    try {
+      const body = await res.clone().json();
+      if (body && typeof body.details === 'object' && body.details && typeof body.details.retry_after_sec === 'number') {
+        waitMs = (body.details.retry_after_sec + 1) * 1000;
+      }
+    } catch (e) {}
+    await sleep(waitMs);
     return getBinary(url, attempt + 1, relogins);
   }
   if (!res.ok) {
@@ -293,13 +305,6 @@ function prepareQuarter(cfg, quarterKey, rows, headers) {
   const file = path.join(dir, quarterKey + '.json');
   let prev = null;
   try { prev = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
-  if (!prev) {
-    // ★★★★★★★ 2026-12-10: لو الربع ده اتضغط gzip في تشغيل سابق (شيت كبير
-    // زي checklist-details بعد FMA_IN)، النسخة العادية (.json) مابقتش
-    // موجودة خالص — لازم نقرأ النسخة المضغوطة (.json.gz) عشان حراسات
-    // "مفيش انخفاض مفاجئ" و"مفيش تغيير فسيب زي ما هو" تفضل شغالة صح
-    try { prev = JSON.parse(zlib.gunzipSync(fs.readFileSync(file + '.gz')).toString('utf8')); } catch (e) {}
-  }
   if (prev && prev.count && rows.length < prev.count * 0.9) {
     throw new Error(cfg.sheet + ' [' + quarterKey + ']: عدد الصفوف الجديد (' + rows.length + ') أقل بكثير من السابق (' + prev.count + ') — لن يُستبدل الملف');
   }
@@ -317,26 +322,12 @@ function buildManifest() {
   const manifest = { generated_at: new Date().toISOString(), sheets: {} };
   for (const cfg of SHEETS) {
     const dir = path.join(OUT_DIR, cfg.base);
-    let entries = [];
-    try { entries = fs.readdirSync(dir); } catch (e) {}
-    // ★★★★★★★ 2026-12-10: ربع ممكن يكون موجود كملف عادي (<q>.json) أو
-    // مضغوط (<q>.json.gz) — بنجمعهم في نفس القايمة بدون تكرار (لو حصل
-    // وكان فيه الاتنين من تشغيل انتقالي، العادي بياخد الأولوية بالمحتوى
-    // لكن اسم الربع نفسه بيتسجل مرة واحدة بس في manifest.json زي الأول)
-    const quarterSet = {};
-    for (const f of entries) {
-      if (f.endsWith('.json.gz')) quarterSet[f.slice(0, -'.json.gz'.length)] = true;
-      else if (f.endsWith('.json')) quarterSet[f.slice(0, -'.json'.length)] = true;
-    }
-    const quarters = Object.keys(quarterSet).sort();
+    let files = [];
+    try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')); } catch (e) {}
     let total = 0;
-    for (const q of quarters) {
-      try {
-        const plainPath = path.join(dir, q + '.json');
-        const gzPath = plainPath + '.gz';
-        const raw = fs.existsSync(plainPath) ? fs.readFileSync(plainPath, 'utf8') : zlib.gunzipSync(fs.readFileSync(gzPath)).toString('utf8');
-        total += JSON.parse(raw).count || 0;
-      } catch (e) {}
+    const quarters = files.map((f) => f.replace(/\.json$/, '')).sort();
+    for (const f of files) {
+      try { total += JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).count || 0; } catch (e) {}
     }
     manifest.sheets[cfg.base] = { file: cfg.file, quarters, total_count: total, quarterField: cfg.quarterField };
   }
@@ -399,13 +390,15 @@ async function main() {
       for (const cfg of DETAIL_SHEETS) tables.push({ cfg, table: readSheet(detailsWb, cfg, { allowEmpty: true }) });
     } else {
       const ranges = monthRanges(COMPLETED_FROM, TODAY);
-      // ★★★★★★ 2026-12-10: كانت الشهور الـ 12 بتتسحب واحد ورا التاني (sequential)
-      // فكل تشغيل كان بياخد دقايق. دلوقتي بنسحب كذا شهر في نفس الوقت (حد أقصى
-      // WO_SYNC_CONCURRENCY، افتراضيًا 4) عشان يقل وقت التشغيل بشكل كبير من غير
-      // ما نضغط على سيرفر TFMP بكل الطلبات مرة واحدة (وده سبب الـ 504 الأصلي).
-      // النتيجة بالظبط زي الأول، بس أسرع — ترتيب استلام الردود مش مهم لأننا
-      // بنعالج النتائج بترتيب ثابت (ترتيب الشهور) بعد ما كلهم يخلصوا.
-      const CONCURRENCY = Number(process.env.WO_SYNC_CONCURRENCY || 4);
+      // ★★★★★★ 2026-12-10: جُرِّب فعليًا سحب كذا شهر بالتوازي (حد أقصى 4) عشان
+      // يقل وقت التشغيل — لكن طلع فعليًا إن سيرفر TFMP برفض أي طلب تصدير
+      // "فيه تفاصيل التنفيذ" (include_inspection=true) تاني لو فيه واحد زيه
+      // شغال بالفعل (HTTP 429, code: "error.export.details_busy", رسالته
+      // الصريحة: "Only one can build at a time"). يعني التوازي هنا مش بس
+      // مفيدش، كان بيكسر التشغيل كله. رجّعناها sequential (واحد ورا التاني)
+      // زي الأصل — لو حبيت تجرب تاني تقدر تغيّر WO_SYNC_CONCURRENCY، لكن
+      // الافتراضي دلوقتي 1 لأن السيرفر نفسه بيمنع التوازي صراحةً.
+      const CONCURRENCY = Number(process.env.WO_SYNC_CONCURRENCY || 1);
       console.log('    تقسيم DETAILS على ' + ranges.length + ' شهر — سحب متوازي (حد أقصى ' + CONCURRENCY + ' في نفس الوقت) لتجنب 504 Gateway Timeout من السيرفر');
       const fetched = new Array(ranges.length);
       let nextIdx = 0;
@@ -456,36 +449,12 @@ async function main() {
     }
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  // ★★★★★★★ 2026-12-10 (إصلاح فشل فعلي في GitHub Actions — حصل بالظبط):
-  // GitHub بيرفض أي push فيه ملف أكبر من 100MB ("pre-receive hook declined").
-  // بعد زيادة حجم بيانات FMA_IN، ربع واحد من checklist-details وصل لـ
-  // 172.69MB فوقف الرفع كله (مش بس هذا الشيت — كل التشغيلة فشلت ومفيش حاجة
-  // اتحدثت). الحل: أي ملف أكبر من حد أمان (80MB، هامش تحت الـ 100MB
-  // بتاعة GitHub) بيتضغط gzip قبل الكتابة (بيانات نصية متكررة زي دي بتضغط
-  // عادة 8-15 ضعف)، وبيتحفظ بامتداد .json.gz بدل .json. dashboard.js بيجرب
-  // الملف العادي الأول، ولو مش لاقيه (404) بيجرب .json.gz ويفك ضغطه في
-  // المتصفح — شكل البيانات النهائي في الداشبورد ما اتغيرش خالص.
-  const GITHUB_FILE_SIZE_SAFE_LIMIT = 80 * 1024 * 1024;
   for (const { dir, file, out } of ready) {
     fs.mkdirSync(dir, { recursive: true });
-    const json = JSON.stringify(out);
-    const plainBytes = Buffer.byteLength(json, 'utf8');
-    const gzFile = file + '.gz';
-    if (plainBytes > GITHUB_FILE_SIZE_SAFE_LIMIT) {
-      const gz = zlib.gzipSync(Buffer.from(json, 'utf8'), { level: 9 });
-      const tmp = gzFile + '.tmp';
-      fs.writeFileSync(tmp, gz);
-      fs.renameSync(tmp, gzFile);
-      if (fs.existsSync(file)) fs.unlinkSync(file); // نسخة عادية قديمة من تشغيل قبل كده — لازم تتشال عشان الداشبورد ميقراش نسخة قديمة غلط
-      console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا (مضغوط gzip: ' + (plainBytes / 1024 / 1024).toFixed(1) + 'MB → ' + (gz.length / 1024 / 1024).toFixed(1) + 'MB) في', gzFile);
-      if (gz.length > 90 * 1024 * 1024) console.log('⚠ تنبيه: حتى بعد الضغط، ' + gzFile + ' قريب جدًا من حد GitHub (100MB) — ممكن يحتاج تقسيم شهري بدل ربع سنوي قريبًا');
-    } else {
-      const tmp = file + '.tmp';
-      fs.writeFileSync(tmp, json);
-      fs.renameSync(tmp, file);
-      if (fs.existsSync(gzFile)) fs.unlinkSync(gzFile); // نسخة مضغوطة قديمة من وقت كان الحجم أكبر — تتشال عشان ميفضلش نسختين لنفس الربع
-      console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا في', file);
-    }
+    const tmp = file + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(out));
+    fs.renameSync(tmp, file);
+    console.log('✔ حُفظ ' + out.count + ' صفًا و' + out.headers.length + ' عمودًا في', file);
   }
   if (!ready.length) console.log('لا تغيير في أي شيت — لم يُحفظ شيء');
   // manifest.json يُعاد بناؤه دايمًا (حتى لو مفيش تغيير في البيانات) عشان
