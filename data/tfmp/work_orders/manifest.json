@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T19:49:32.155Z",
+  "generated_at": "2026-12-14T22:03:22.003Z",
   "sheets": {
     "work-orders": {
       "file": "work-orders.json",
@@ -10,7 +10,7 @@
         "2026-Q4",
         "2027-Q1"
       ],
-      "total_count": 65185,
+      "total_count": 65192,
       "quarterField": "Assignment Month"
     },
     "inspection-details": {
@@ -21,7 +21,7 @@
         "2026-Q3",
         "2026-Q4"
       ],
-      "total_count": 350169,
+      "total_count": 350253,
       "quarterField": "Submitted At"
     },
     "ca-details": {
@@ -31,7 +31,7 @@
         "2026-Q3",
         "2026-Q4"
       ],
-      "total_count": 135073,
+      "total_count": 135139,
       "quarterField": "Submitted At"
     },
     "ir-details": {
@@ -49,7 +49,7 @@
       "quarters": [
         "2026-Q4"
       ],
-      "total_count": 461725,
+      "total_count": 473681,
       "quarterField": "Submitted At"
     }
   }
