@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T01:00:55.558Z",
+  "generated_at": "2026-12-16T15:52:37.569Z",
   "sheets": {
     "work-orders": {
       "file": "work-orders.json",
@@ -10,7 +10,7 @@
         "2026-Q4",
         "2027-Q1"
       ],
-      "total_count": 65202,
+      "total_count": 65204,
       "quarterField": "Assignment Month"
     },
     "inspection-details": {
@@ -49,7 +49,7 @@
       "quarters": [
         "2026-Q4"
       ],
-      "total_count": 483108,
+      "total_count": 493365,
       "quarterField": "Submitted At"
     }
   }
