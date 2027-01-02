@@ -3,77 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="refresh" content="0; url=https://edu-fm-platform.pages.dev/">
 <title>لوحة المعلومات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
-<style>
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#081e2a 0%,#163d52 100%);color:#fff}
-  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px 16px}
-  .box{text-align:center;max-width:92vw;width:100%}
-  .title{font-size:30px;font-weight:900;margin-bottom:8px;letter-spacing:.5px}
-  .sub{font-size:13px;color:rgba(255,255,255,.65);margin-bottom:32px;line-height:1.8}
-  .options{display:flex;align-items:stretch;justify-content:center;gap:22px;flex-wrap:wrap}
-  .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:28px 40px;display:flex;align-items:center;justify-content:center;min-width:180px;min-height:90px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s;font:inherit;color:inherit}
-  .card:hover,.card:focus-visible{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);transform:translateY(-2px);outline:none}
-  .card img{max-height:42px;max-width:160px;filter:brightness(0) invert(1);opacity:.95;display:block}
-  form{display:flex;flex-direction:column;align-items:center;width:100%;max-width:280px;margin:0 auto}
-  input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.24);border-radius:10px;padding:12px 16px;font-size:15px;font-family:inherit;color:#fff;text-align:center;letter-spacing:2px;outline:none;transition:border-color .2s,background .2s}
-  input::placeholder{color:rgba(255,255,255,.4);letter-spacing:normal}
-  input:focus{border-color:#d4af6a;background:rgba(255,255,255,.12)}
-  input.bad{border-color:#e05252!important;animation:shake .32s ease}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-  .err{color:#ff9d9d;font-size:13px;margin-top:10px;min-height:20px;line-height:1.7}
-  .actions{display:flex;gap:10px;margin-top:14px;width:100%}
-  .btn{flex:1;border:none;border-radius:10px;padding:11px 14px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .15s}
-  .btn:active{transform:translateY(1px)}
-  .btn[disabled]{opacity:.55;cursor:wait}
-  .primary{background:linear-gradient(135deg,#b08a4e,#d4af6a);color:#1a1207}
-  .secondary{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.85)}
-  .spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#d4af6a;margin:0 auto 18px;animation:sp .9s linear infinite}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  [hidden]{display:none!important}
-  @media (max-width:480px){.title{font-size:24px}.card{padding:22px 26px;min-width:140px}.card img{max-height:34px;max-width:130px}}
-</style>
+<script>location.replace("https://edu-fm-platform.pages.dev/")</script>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f2f40;color:#fff;font-family:Tahoma,Arial,sans-serif}a{color:#d4af6a}</style>
 </head>
-<body>
-<div class="screen" id="sBusy">
-  <div class="box"><div class="spin" aria-hidden="true"></div><div class="sub" id="busyTxt">جاري التحميل…</div></div>
-</div>
-
-<div class="screen" id="sBrand" hidden>
-  <div class="box">
-    <div class="title">اختر</div>
-    <div class="sub">اختر الشعار للدخول إلى لوحة البيانات</div>
-    <div class="options">
-      <button type="button" class="card" data-brand="landsterling" aria-label="Land Sterling">
-        <img src="https://landsterling.sa/wp-content/uploads/2024/08/LS-Logo-White-English.png" alt="Land Sterling">
-      </button>
-      <button type="button" class="card" data-brand="tbc" aria-label="TBC">
-        <img src="https://tbc.sa/Portals/0/tbcnew-01.svg?ver=2019-08-07-114519-183" alt="TBC">
-      </button>
-    </div>
-  </div>
-</div>
-
-<div class="screen" id="sPw" hidden>
-  <div class="box">
-    <div class="title">كلمة المرور</div>
-    <div class="sub" id="pwSub"></div>
-    <form id="pwForm" autocomplete="off" novalidate>
-      <input type="password" id="pw" placeholder="كلمة المرور" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="كلمة المرور">
-      <div class="err" id="pwErr" role="alert"></div>
-      <div class="actions">
-        <button type="button" class="btn secondary" id="pwBack">رجوع</button>
-        <button type="submit" class="btn primary" id="pwGo">دخول</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>(function(_0x3e9932,_0x4a3a6e){var _0x289066=_0x939d,_0x2af756=_0x3e9932();while(!![]){try{var _0x2af51b=parseInt(_0x289066(0x1c7))/0x1*(-parseInt(_0x289066(0x1f9))/0x2)+parseInt(_0x289066(0x20b))/0x3*(parseInt(_0x289066(0x1cd))/0x4)+parseInt(_0x289066(0x1c9))/0x5*(-parseInt(_0x289066(0x1d8))/0x6)+-parseInt(_0x289066(0x200))/0x7*(parseInt(_0x289066(0x1f7))/0x8)+parseInt(_0x289066(0x1d3))/0x9*(parseInt(_0x289066(0x1f1))/0xa)+-parseInt(_0x289066(0x1db))/0xb+parseInt(_0x289066(0x1e1))/0xc;if(_0x2af51b===_0x4a3a6e)break;else _0x2af756['push'](_0x2af756['shift']());}catch(_0x3ecf9e){_0x2af756['push'](_0x2af756['shift']());}}}(_0xd8f2,0xdb04f),!(function(){"use strict";var _0x85e806=_0x939d;var _0x20de66={'n':0x927c0,'landsterling':{'s':_0x85e806(0x1cc),'i':_0x85e806(0x1ce),'w':_0x85e806(0x1e3)},'tbc':{'s':_0x85e806(0x1dc),'i':_0x85e806(0x1c5),'w':_0x85e806(0x204)}},_0x5b302f=_0x85e806(0x212),_0x4e8d0f={'landsterling':_0x85e806(0x1fb),'tbc':_0x85e806(0x207)},_0x11daa7=new TextEncoder(),_0x44b38a=function(_0x20aac6){var _0x404844=_0x85e806;return document[_0x404844(0x1d2)](_0x20aac6);},_0x1582c7='';function _0x567ab6(_0x3802d8){var _0x5a8d5b=_0x85e806;for(var _0xbc1921=atob(_0x3802d8),_0x333e60=new Uint8Array(_0xbc1921[_0x5a8d5b(0x1e0)]),_0x8794b3=0x0;_0x8794b3<_0xbc1921[_0x5a8d5b(0x1e0)];_0x8794b3++)_0x333e60[_0x8794b3]=_0xbc1921[_0x5a8d5b(0x1c6)](_0x8794b3);return _0x333e60;}function _0x3596a3(_0x2795eb){var _0x571069=_0x85e806;for(var _0x3e56d0='',_0x482865=0x0;_0x482865<_0x2795eb[_0x571069(0x1e0)];_0x482865++)_0x3e56d0+=String[_0x571069(0x1d4)](_0x2795eb[_0x482865]);return btoa(_0x3e56d0);}function _0x40490e(_0x5d06ca){var _0x195572=_0x85e806;[_0x195572(0x1fd),_0x195572(0x1ea),_0x195572(0x1fc)][_0x195572(0x219)](function(_0x4919c2){var _0x16ebee=_0x195572;_0x44b38a(_0x4919c2)[_0x16ebee(0x217)]=_0x4919c2!==_0x5d06ca;});}async function _0x3fe466(_0x54feb0,_0x319cdd){var _0x1057c7=_0x85e806;_0x44b38a(_0x1057c7(0x21b))[_0x1057c7(0x1f6)]=_0x1057c7(0x1cf),_0x40490e(_0x1057c7(0x1fd));var _0x4bc29d=await fetch(_0x1057c7(0x1ff),{'cache':_0x1057c7(0x1e6)});if(!_0x4bc29d['ok'])throw new Error(_0x1057c7(0x20d));var _0x4c7adc=new Uint8Array(await _0x4bc29d[_0x1057c7(0x1eb)]()),_0x426716=await crypto[_0x1057c7(0x1d0)][_0x1057c7(0x220)](_0x1057c7(0x1de),_0x54feb0,_0x1057c7(0x214),!0x1,[_0x1057c7(0x20e)]),_0x3c50fa=await crypto[_0x1057c7(0x1d0)][_0x1057c7(0x20e)]({'name':_0x1057c7(0x214),'iv':_0x4c7adc[_0x1057c7(0x209)](0x0,0xc)},_0x426716,_0x4c7adc[_0x1057c7(0x209)](0xc)),_0x439a94=await new Response(new Blob([_0x3c50fa])[_0x1057c7(0x1c4)]()[_0x1057c7(0x1fa)](new DecompressionStream(_0x1057c7(0x222))))[_0x1057c7(0x215)](),_0x841666=JSON[_0x1057c7(0x20c)](_0x439a94),_0x54ed2c=_0x841666['h'];Object[_0x1057c7(0x1e2)](_0x841666['f'])[_0x1057c7(0x219)](function(_0x8f37f7){var _0x420369=_0x1057c7,_0x51b005=URL[_0x420369(0x21c)](new Blob([_0x841666['f'][_0x8f37f7]],{'type':_0x420369(0x1f2)}));_0x54ed2c=_0x54ed2c[_0x420369(0x21e)](_0x420369(0x1f4)+_0x8f37f7+'__')[_0x420369(0x206)](_0x51b005);});try{localStorage[_0x1057c7(0x1e5)](_0x1057c7(0x221),_0x319cdd),localStorage[_0x1057c7(0x1e5)](_0x5b302f,JSON[_0x1057c7(0x1df)]({'b':_0x319cdd,'k':_0x3596a3(_0x54feb0),'t':Date[_0x1057c7(0x1f3)]()}));}catch(_0xbcf7dc){}document[_0x1057c7(0x1cb)](),document[_0x1057c7(0x1fe)](_0x54ed2c),document[_0x1057c7(0x203)]();}function _0x3f72e8(_0x13d044){var _0x3c1f2f=_0x85e806;_0x44b38a(_0x3c1f2f(0x21b))[_0x3c1f2f(0x1f6)]=_0x13d044,_0x40490e(_0x3c1f2f(0x1fd));}document[_0x85e806(0x205)](_0x85e806(0x1ed))[_0x85e806(0x219)](function(_0x19a0c2){var _0x230915=_0x85e806;_0x19a0c2[_0x230915(0x201)](_0x230915(0x1d5),function(){var _0x23cebb=_0x230915,_0x35af38;_0x35af38=_0x19a0c2[_0x23cebb(0x1ca)](_0x23cebb(0x223)),_0x1582c7=_0x35af38,_0x44b38a(_0x23cebb(0x216))[_0x23cebb(0x1f6)]=_0x23cebb(0x21a)+_0x4e8d0f[_0x35af38],_0x44b38a(_0x23cebb(0x208))[_0x23cebb(0x1f6)]='',_0x44b38a('pw')[_0x23cebb(0x1da)]='',_0x44b38a('pw')[_0x23cebb(0x1d7)][_0x23cebb(0x1dd)](_0x23cebb(0x21f)),_0x40490e(_0x23cebb(0x1fc)),setTimeout(function(){var _0x4f50c1=_0x23cebb;_0x44b38a('pw')[_0x4f50c1(0x1ef)]();},0x3c);});}),_0x44b38a(_0x85e806(0x1e9))[_0x85e806(0x201)](_0x85e806(0x1d5),function(){var _0x33cd3c=_0x85e806;_0x40490e(_0x33cd3c(0x1ea));}),_0x44b38a(_0x85e806(0x213))[_0x85e806(0x201)](_0x85e806(0x1c8),async function(_0xd1f20e){var _0x597480=_0x85e806;_0xd1f20e[_0x597480(0x1e8)]();var _0x5c8087=_0x44b38a('pw')[_0x597480(0x1da)][_0x597480(0x210)]();if(_0x5c8087){_0x44b38a(_0x597480(0x1e7))[_0x597480(0x20f)]=!0x0,_0x44b38a(_0x597480(0x208))[_0x597480(0x1f6)]=_0x597480(0x20a),_0x44b38a('pw')[_0x597480(0x1d7)][_0x597480(0x1dd)](_0x597480(0x21f));var _0x5ac5f7=null;try{_0x5ac5f7=await async function(_0x424791,_0x4e1c07){var _0xd4abab=_0x597480,_0x2db69d=_0x20de66[_0x424791],_0x5c3383=await crypto[_0xd4abab(0x1d0)][_0xd4abab(0x220)](_0xd4abab(0x1de),_0x11daa7[_0xd4abab(0x1f5)](_0x4e1c07),_0xd4abab(0x1f8),!0x1,[_0xd4abab(0x202)]),_0x567566=await crypto[_0xd4abab(0x1d0)][_0xd4abab(0x202)]({'name':_0xd4abab(0x1f8),'salt':_0x567ab6(_0x2db69d['s']),'iterations':_0x20de66['n'],'hash':_0xd4abab(0x1d9)},_0x5c3383,{'name':_0xd4abab(0x214),'length':0x100},!0x1,[_0xd4abab(0x20e)]);return new Uint8Array(await crypto[_0xd4abab(0x1d0)][_0xd4abab(0x20e)]({'name':_0xd4abab(0x214),'iv':_0x567ab6(_0x2db69d['i']),'additionalData':_0x11daa7[_0xd4abab(0x1f5)](_0x424791)},_0x567566,_0x567ab6(_0x2db69d['w'])));}(_0x1582c7,_0x5c8087);}catch(_0x5b13f0){_0x5ac5f7=null;}if(!_0x5ac5f7)return await new Promise(function(_0x2dc4a5){setTimeout(_0x2dc4a5,0x384);}),_0x44b38a(_0x597480(0x1e7))[_0x597480(0x20f)]=!0x1,_0x44b38a(_0x597480(0x208))[_0x597480(0x1f6)]=_0x597480(0x218),_0x44b38a('pw')[_0x597480(0x1d7)][_0x597480(0x1d1)](_0x597480(0x21f)),_0x44b38a('pw')[_0x597480(0x1da)]='',void _0x44b38a('pw')[_0x597480(0x1ef)]();try{await _0x3fe466(_0x5ac5f7,_0x1582c7);}catch(_0x2798f5){_0x44b38a(_0x597480(0x1e7))[_0x597480(0x20f)]=!0x1,_0x3f72e8(_0x597480(0x1ee));}}}),(async function(){var _0x4db7c7=_0x85e806;if(window[_0x4db7c7(0x1d6)]&&crypto[_0x4db7c7(0x1d0)]&&_0x4db7c7(0x1ec)!=typeof DecompressionStream){var _0x4b5b31=null;try{_0x4b5b31=JSON[_0x4db7c7(0x20c)](localStorage[_0x4db7c7(0x1f0)](_0x5b302f)||_0x4db7c7(0x211));}catch(_0x225c90){}if(_0x4b5b31&&_0x4b5b31['k']&&_0x4e8d0f[_0x4b5b31['b']]&&Date[_0x4db7c7(0x1f3)]()-_0x4b5b31['t']<0x48190800)try{return void await _0x3fe466(_0x567ab6(_0x4b5b31['k']),_0x4b5b31['b']);}catch(_0x14dc9b){try{localStorage[_0x4db7c7(0x1e4)](_0x5b302f);}catch(_0xf7eea6){}}else{if(_0x4b5b31)try{localStorage[_0x4db7c7(0x1e4)](_0x5b302f);}catch(_0x486431){}}_0x40490e(_0x4db7c7(0x1ea));}else _0x3f72e8(_0x4db7c7(0x21d));}());}()));function _0x939d(_0x5cd160,_0x2ea97f){_0x5cd160=_0x5cd160-0x1c4;var _0xd8f22=_0xd8f2();var _0x939df2=_0xd8f22[_0x5cd160];if(_0x939d['cELSwF']===undefined){var _0x10a83d=function(_0x35a6aa){var _0x3bb5f7='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var _0x24637d='',_0x20de66='';for(var _0x5b302f=0x0,_0x4e8d0f,_0x11daa7,_0x44b38a=0x0;_0x11daa7=_0x35a6aa['charAt'](_0x44b38a++);~_0x11daa7&&(_0x4e8d0f=_0x5b302f%0x4?_0x4e8d0f*0x40+_0x11daa7:_0x11daa7,_0x5b302f++%0x4)?_0x24637d+=String['fromCharCode'](0xff&_0x4e8d0f>>(-0x2*_0x5b302f&0x6)):0x0){_0x11daa7=_0x3bb5f7['indexOf'](_0x11daa7);}for(var _0x1582c7=0x0,_0x567ab6=_0x24637d['length'];_0x1582c7<_0x567ab6;_0x1582c7++){_0x20de66+='%'+('00'+_0x24637d['charCodeAt'](_0x1582c7)['toString'](0x10))['slice'](-0x2);}return decodeURIComponent(_0x20de66);};_0x939d['XyqqiO']=_0x10a83d,_0x939d['IdFaOz']={},_0x939d['cELSwF']=!![];}var _0x104076=_0xd8f22[0x0];_0x939d['xvBEWF']!==_0x104076&&(_0x939d['IdFaOz']={},_0x939d['xvBEWF']=_0x104076);var _0x5e4e69=_0x939d['IdFaOz'][_0x5cd160];return _0x5e4e69===undefined?(_0x939df2=_0x939d['XyqqiO'](_0x939df2),_0x939d['IdFaOz'][_0x5cd160]=_0x939df2):_0x939df2=_0x5e4e69,_0x939df2;}function _0xd8f2(){var _0x10fbb4=['2kZyP9IX2yOG2yhyQTITinMe2yJyRDIPinIN2ytzHDI52ytzInMf2kFyQUkaPG','C3vIDgXL','ywrK','z2v0rwXLBwvUDej5swq','mtiWmdzHrfruBKW','zNjVBunOyxjdB2rL','y2XPy2S','y3j5ChrV','y2XHC3nmAxn0','otqZmZmWmLDxD01qwq','u0Hblti1nG','DMfSDwu','nZu0nJm5nKrqvvfXDq','AMnIuwzVuw9KwgvkBdiWC21rDuW3qt09','CMvTB3zL','CMf3','C3rYAw5NAwz5','BgvUz3rO','mZK1ndyZodrwtfPsuum','A2v5CW','B2iVAuHUutH5DJzpn3Plngz1sNr3uK84mKLdodfql0GXEvnYDguVturpvu9dBLnksLDtsZKZzdvHAvv2m3eYtq','CMvTB3zLsxrLBq','C2v0sxrLBq','zM9Yy2uTy2fJAgu','ChDhBW','ChjLDMvUDerLzMf1Bhq','ChDcywnR','C0jYyw5K','yxjYyxLcDwzMzxi','Dw5KzwzPBMvK','lMnHCMq','2kRyUDIW2zhySsdyQTIT2yxzITMeinMe2yJyRDIPinIN2ytzHDI52ytzInMf2kFyQI4G2kpyUDIVinIQ2k3zHDMk2yqG2kFzHnI12yhyRDIPinMi2k3yP9Mi2yqG2yxySDIPinIJ2k7ySDMjlG','zM9JDxm','z2v0sxrLBq','mtaWBLrwyxbJ','Dgv4Dc9QyxzHC2nYAxb0','BM93','x19cte9coG','zw5JB2rL','Dgv4DenVBNrLBNq','ogfmy3nwCa','uejlreyY','nLrIrKryva','CgLWzvrOCM91z2G','tgfUzcbtDgvYBgLUzW','C1b3','C0j1C3K','D3jPDgu','yxbWlMfHyte3zMq3mduUyMLU','odKWmJu3ovzVwLfMzG','ywrKrxzLBNrmAxn0zw5LCG','zgvYAxzLs2v5','y2XVC2u','wwrPDtHLDZjkzwXfDhuZtdrorhbToxzmBJbMuLDXwgDoy2Xomdb0BguWyuH5yuXHDNC3AhG3AfnMoejQnJL2AG','CxvLCNLtzwXLy3rVCKfSBa','AM9PBG','vejd','ChDfCNi','C2XPy2u','2kZyP9IX2yOG2kFzHnIQ2k3zGTMc4OcM','ndC3odaYmKXXBgrHvq','CgfYC2u','yxbW','zgvJCNLWDa','zgLZywjSzwq','DhjPBq','BNvSBa','DgjJx2fNx3m','ChDgB3jT','quvtluDdtq','Dgv4Da','ChDtDwi','AgLKzgvU','2ypzHnMf2kKG2kFzHnMf2lhzInIXinI62yRySsdyTDIT2yRyRDIP2iWG2k3yP9Mi2yqG2yxySDIPinIJ2k7ySDMj','zM9YrwfJAa','2kpyR9IU2yqG2ypzHnMf2kKG2kFzHnMf2lhzInIXinMe2ytyR9IU2yJzHcdyQnI02lNyP9IXia','yNvZEvr4Da','y3jLyxrLt2jQzwn0vvjm','2yFySnINinIN2ytzHDIQ2lxzGDITinI62yRySsdzHDIV2lNzInMflIdzITIX2kZzIsdyQTIT2k/zITIRinIN2ytzHDIQ2lxzGDITinIJ2yGG2kFyS9IQ2k7yR9IN2yuGq2HYB21Lic8GrwrNzsaVifnHzMfYAsdyRDIV2yRyQY4','C3bSAxq','yMfK','Aw1WB3j0s2v5','DgjJx2rHC2HIB2fYzf9ZzwXLy3rLzf9ICMfUza','z3PPCa','zgf0ys1ICMfUza','C3rYzwfT','B2rRnZDvy1nhn2PAB1G2DG','y2HHCKnVzgvbDa','mtu4mtmXBgvItfvh','C3vIBwL0','nunczfHVwa','z2v0qxr0CMLIDxrL','B3bLBG','r3ngrwf3uxHoowTpstzTqJvRt0XTzZ09','neDyu0Pvsa','vJzOneC1y3vIB0PhrwLADa'];_0xd8f2=function(){return _0x10fbb4;};return _0xd8f2();}</script>
-</body>
+<body><p>جاري فتح لوحة المعلومات… <a href="https://edu-fm-platform.pages.dev/">اضغط هنا إذا لم تفتح</a></p></body>
 </html>
